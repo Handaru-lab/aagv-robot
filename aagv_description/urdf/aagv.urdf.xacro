@@ -2,8 +2,11 @@
 <robot name="aagv" xmlns:xacro="http://ros.org/wiki/xacro">
 
   <xacro:arg name="use_sim" default="true"/>
+  <xacro:arg name="include_agv_base" default="true"/>
+  <xacro:arg name="include_ros2_control" default="true"/>
+  <xacro:arg name="port_name" default="/dev/ttyACM0"/>
 
-  <xacro:property name="arm_mount_z" value="0.25"/>
+  <xacro:property name="arm_mount_z" value="${0.25 if '$(arg include_agv_base)'.lower() in ('true', '1') else 0.0}"/>
   <xacro:property name="cam_xyz" value="0.072 0.0 0.04"/>
   <xacro:property name="cam_rpy" value="0.0 0.0 0.0"/>
 
@@ -15,13 +18,24 @@
     <origin xyz="0 0 0" rpy="0 0 0"/>
   </joint>
 
-  <!-- AGV base -->
+  <!-- AGV base (nominal sim box; set include_agv_base:=false for tabletop arm-only hardware testing) -->
   <link name="base_link">
-    <visual>
-      <origin xyz="0 0 0.1" rpy="0 0 0"/>
-      <geometry><box size="0.6 0.4 0.2"/></geometry>
-      <material name="agv_gray"><color rgba="0.3 0.3 0.3 1.0"/></material>
-    </visual>
+    <xacro:if value="$(arg include_agv_base)">
+      <visual>
+        <origin xyz="0 0 0.1" rpy="0 0 0"/>
+        <geometry><box size="0.6 0.4 0.2"/></geometry>
+        <material name="agv_gray"><color rgba="0.3 0.3 0.3 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.1" rpy="0 0 0"/>
+        <geometry><box size="0.6 0.4 0.2"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0.1" rpy="0 0 0"/>
+        <mass value="50.0"/>
+        <inertia ixx="0.833" ixy="0.0" ixz="0.0" iyy="1.667" iyz="0.0" izz="2.167"/>
+      </inertial>
+    </xacro:if>
   </link>
 
   <!-- arm geometry -->
@@ -34,18 +48,20 @@
   <xacro:open_manipulator_x prefix=""/>
 
   <!-- gazebo + ros2_control machinery (reused from open_manipulator) -->
-  <xacro:include filename="$(find open_manipulator_description)/gazebo/open_manipulator_x.gazebo.xacro"/>
-  <xacro:include filename="$(find open_manipulator_description)/ros2_control/open_manipulator_x_position.ros2_control.xacro"/>
-  <xacro:open_manipulator_x_gazebo prefix=""/>
-  <xacro:open_manipulator_x_system
-    name="OpenManipulatorXSystem" prefix=""
-    use_sim="$(arg use_sim)" use_mock_hardware="false"
-    mock_sensor_commands="false" port_name="/dev/ttyUSB0"/>
-  <gazebo>
-    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
-      <parameters>$(find open_manipulator_bringup)/config/open_manipulator_x/hardware_controller_manager.yaml</parameters>
-    </plugin>
-  </gazebo>
+  <xacro:if value="$(arg include_ros2_control)">
+    <xacro:include filename="$(find open_manipulator_description)/gazebo/open_manipulator_x.gazebo.xacro"/>
+    <xacro:include filename="$(find open_manipulator_description)/ros2_control/open_manipulator_x_position.ros2_control.xacro"/>
+    <xacro:open_manipulator_x_gazebo prefix=""/>
+    <xacro:open_manipulator_x_system
+      name="OpenManipulatorXSystem" prefix=""
+      use_sim="$(arg use_sim)" use_mock_hardware="false"
+      mock_sensor_commands="false" port_name="$(arg port_name)"/>
+    <gazebo>
+      <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>$(find open_manipulator_bringup)/config/open_manipulator_x/hardware_controller_manager.yaml</parameters>
+      </plugin>
+    </gazebo>
+  </xacro:if>
 
   <!-- RealSense D435i, eye-in-hand on link5 -->
   <xacro:include filename="$(find realsense2_description)/urdf/_d435i.urdf.xacro"/>

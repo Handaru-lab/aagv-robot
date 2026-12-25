@@ -36,6 +36,7 @@ import numpy as np
 import cv2
 import json
 import os
+import time
 import message_filters
 
 # ============================================================
@@ -158,6 +159,9 @@ class UnifiedDetectorROS(Node):
         if mode == 'dark':
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             mask = (gray < p['v_hi']).astype(np.uint8) * 255
+            if p['s_hi'] < 255:
+                s_mask = hsv[:, :, 1] < p['s_hi']
+                mask = mask & (s_mask.astype(np.uint8) * 255)
         else:
             lo = np.array([p['h_lo'], p['s_lo'], p['v_lo']])
             hi = np.array([p['h_hi'], p['s_hi'], p['v_hi']])
@@ -248,8 +252,7 @@ class UnifiedDetectorROS(Node):
         if not big:
             return
 
-        import time as _time
-        _now = _time.time()
+        _now = time.time()
         _interval = self.get_parameter('publish_interval').value
         if _interval > 0 and (_now - self._last_publish_time) < _interval:
             # Still publish mask even when throttled

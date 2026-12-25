@@ -4,7 +4,7 @@ auto_pick_place.py — Autonomous scan → detect → pick → place.
 
 Scan start pose: j2=-75°, j3=+75°, j4=0° (camera horizontal, arm bent).
 Scan down: j4 increases by +10° per level (positive = wrist tilts down in MoveIt).
-8 compass directions (7 valid) × up to 19 levels (0° to -90° camera pitch).
+7 compass directions × 10 vertical levels (0° to +90° wrist tilt).
 Early exit on first reachable detection.
 
 Planning frame: link1.
@@ -54,7 +54,7 @@ J3_SCAN = math.radians(75)   #  1.309 rad
 # j4 starts at 0, increases by +10° per level (positive = menunduk in MoveIt)
 DEG10 = math.radians(10)
 MAX_LEVELS = 10  # 0° to +90° (10 levels × 10°)
-# j4 limit: -1.885 rad (-108°)
+# j4 URDF limits: lower -1.885 rad (-108°), upper +2.147 rad (+123°)
 
 SCAN_ORDER = []
 for level in range(MAX_LEVELS):

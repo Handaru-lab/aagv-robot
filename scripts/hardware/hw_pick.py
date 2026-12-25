@@ -237,7 +237,7 @@ class HWPick(Node):
 
         # Step 5: Lift
         lift_z = obj_z + 0.12  # 12cm above original
-        if not self.move_to(obj_x, obj_y, lift_z, 'lift'):\
+        if not self.move_to(obj_x, obj_y, lift_z, 'lift'):
             return False
 
         self.get_logger().info('=== PICK COMPLETE ===')
