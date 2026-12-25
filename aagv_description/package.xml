@@ -3,7 +3,7 @@
   <name>aagv_description</name>
   <version>0.0.1</version>
   <description>AAGV: OpenManipulator-X + RealSense D435i (eye-in-hand) on an AGV base.</description>
-  <maintainer email="you@example.com">awmc</maintainer>
+  <maintainer email="handarurizqiw@gmail.com">Handaru Rizqi Wicaksono</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <exec_depend>xacro</exec_depend>

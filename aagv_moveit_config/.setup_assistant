@@ -1,12 +1,12 @@
 moveit_setup_assistant_config:
   urdf:
-    package: ""
-    relative_path: /tmp/aagv.urdf
+    package: aagv_description
+    relative_path: urdf/aagv.urdf.xacro
   srdf:
     relative_path: config/aagv.srdf
   package_settings:
-    author_name: Haruqi
-    author_email: handarurizqiwicaksono@gmail.com
+    author_name: Handaru Rizqi Wicaksono
+    author_email: handarurizqiw@gmail.com
     generated_timestamp: 1781451435
   control_xacro:
     command:
@@ -17,9 +17,3 @@ moveit_setup_assistant_config:
   modified_urdf:
     xacros:
       - control_xacro
-  control_xacro:
-    command:
-      - position
-    state:
-      - position
-      - velocity

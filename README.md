@@ -36,20 +36,29 @@ aagv-robot/
 │   └── launch/                 #   move_group, RViz, demo
 ├── scripts/
 │   └── hardware/               # Standalone hardware scripts
-│       ├── hw_preflight.sh     #   USB/port/permission preflight check
-│       ├── ping_dxl.py         #   Dynamixel ping (read-only, no torque)
-│       ├── grab_frame.py       #   Capture color+depth frame from RealSense
-│       ├── dark_object_detector.py  # Real-world object detector (grayscale threshold)
-│       ├── hw_pick.py          #   Pick orchestrator v1 (position-only MoveIt)
-│       └── hw_pick_v2.py       #   Pick orchestrator v2 (Pose goal + orientation)
-└── docs/
-    └── SETUP_LOG.md
+│       ├── hw_preflight.sh     #   USB/port/permission preflight check (read-only)
+│       ├── ping_dxl.py         #   Dynamixel ping ID 11-15 (read-only, no torque)
+│       ├── grab_frame.py       #   Capture single color+depth PNG from RealSense
+│       ├── unified_detector.py #   Webcam HSV/gray/skin tuner (saves ~/detector_presets.json)
+│       ├── unified_detector_ros.py  # ROS 2 RealSense RGB-D detector (color/dark/skin + depth-ring)
+│       ├── auto_pick_place.py  #   Autonomous scan -> detect -> pick -> place (link1 frame)
+│       ├── hw_pick_v3.py       #   Single-target pick orchestrator (link1 frame)
+│       ├── dark_object_detector.py  # [Legacy] Grayscale-only detector (superseded by unified_detector_ros.py)
+│       ├── hw_pick.py          #   [Legacy] Pick orchestrator v1 (world frame, position-only)
+│       └── hw_pick_v2.py       #   [Legacy] Pick orchestrator v2 (world frame, Pose goal)
+├── tests/
+│   └── test_repo_integrity.py  # XML/YAML/Python syntax & deprojection unit checks
+├── docs/
+│   ├── SETUP_LOG.md
+│   └── SESSION_SUMMARY_20260614.md
+└── LICENSE
 ```
 
 ## What Works
 
 ### Simulation (Gazebo Harmonic)
-- Full URDF: AGV base + OMX arm + D435i eye-in-hand camera
+- Full URDF: AGV base + OMX arm + D435i eye-in-hand camera (`include_agv_base:=true|false` toggle)
+- Note: `aagv_description/worlds/empty_sensors.sdf` uses zero gravity (`<gravity>0 0 0</gravity>`) for isolated kinematic and RGB-D perception validation.
 - gz_ros2_control with arm_controller (JointTrajectoryController), gripper_controller, joint_state_broadcaster — all active
 - MoveIt 2 plan and execute in sim (position-only IK, KDL solver)
 - Ball perception: HSV color detection → depth deproject → tf2 transform to base_link
@@ -74,12 +83,12 @@ aagv-robot/
 
 ## Known Issues and TODO
 
-- **AGV base collision vs hardware**: URDF has a collision box for the AGV base. On the physical test setup (arm on table, no AGV), this blocks MoveIt planning to low-z targets. Workaround: use OMX-standard MoveIt config for hardware, or remove base collision in URDF.
+- **AGV base collision vs hardware**: URDF now exposes `include_agv_base:=false` (default in `aagv_moveit_config`) to omit the nominal AGV box for tabletop arm-only hardware tests while keeping collision + inertial properties active in Gazebo simulation (`include_agv_base:=true`).
 - **USB 3.0**: D435i runs at USB 2.1 on the current machine — depth works but at reduced bandwidth. Not a blocker for static object detection.
 - **Eye-in-hand calibration**: Using sim values (xyz 0.072 0 0.04) as starting point. No formal hand-eye calibration yet. Pick accuracy has ~2-3 cm offset.
 - **Scan pose geometry**: Camera coaxial with gripper on link5. Reachable zone conflicts with imageable distance at zero pose. Needs angled camera mount or dedicated scan pose.
 - **Reeman AGV integration**: Not yet started.
-- **Ball detection (real hardware)**: HSV ball detector works in sim only. Real-world uses dark_object_detector.py (grayscale threshold). Color ball detector for real hardware is pending.
+- **Color ball pick validation (real hardware)**: `unified_detector_ros.py` supports HSV (`color`), grayscale (`dark`), and `skin` modes on RealSense, while `dark_object_detector.py` is kept as legacy; full color-ball pick-and-place hardware trials are still pending.
 
 ## Quick Start
 
@@ -104,14 +113,18 @@ ros2 launch realsense2_camera rs_launch.py \
 # 5. TF bridge (link5 → camera_link)
 ros2 run tf2_ros static_transform_publisher --x 0.072 --y 0.0 --z 0.04 --roll 0 --pitch 0 --yaw 0 --frame-id link5 --child-frame-id camera_link
 
-# 6. MoveIt (use OMX standard config for hardware without AGV base)
+# 6. MoveIt (defaults to include_agv_base:=false for tabletop arm-only tests)
 ros2 launch aagv_moveit_config move_group.launch.py
 
-# 7. Rviz
+# 7. RViz (optional visualization)
 rviz2
 
-# 7. Object detector + pick
-python3 ball_tracker.py
+# 8. Object detector (color | dark | skin; tune presets first via scripts/hardware/unified_detector.py)
+python3 scripts/hardware/unified_detector_ros.py --ros-args -p detection_mode:=dark -p publish_interval:=0.0
+
+# 9. Autonomous scan-pick-place (or single-target pick via hw_pick_v3.py)
+python3 scripts/hardware/auto_pick_place.py
+```
 
 ### Simulation
 
@@ -125,3 +138,7 @@ ros2 launch aagv_perception perception.launch.py
 # Terminal 3: MoveIt
 ros2 launch open_manipulator_moveit_config open_manipulator_x_moveit.launch.py use_sim:=true
 ```
+
+## Author
+
+Handaru Rizqi Wicaksono — Teknologi Rekayasa Otomasi, Fakultas Vokasi ITS (`handarurizqiw@gmail.com`)

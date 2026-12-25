@@ -3,7 +3,7 @@
   <name>aagv_perception</name>
   <version>0.0.1</version>
   <description>Colored ball detection -> 3D -> base_link via tf2.</description>
-  <maintainer email="you@example.com">awmc</maintainer>
+  <maintainer email="handarurizqiw@gmail.com">Handaru Rizqi Wicaksono</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_python</buildtool_depend>
   <exec_depend>rclpy</exec_depend>
